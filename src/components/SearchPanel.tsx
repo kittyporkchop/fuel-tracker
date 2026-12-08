@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { searchFood } from "@/lib/client";
+import FoodChips from "@/components/FoodChips";
+import { type SavedFood, searchLibrary } from "@/lib/library";
 import { getStore } from "@/lib/store";
 import { type FoodMatch, type LoggedItem, roundMacros, scaleMacros } from "@/lib/types";
 
@@ -87,15 +89,15 @@ function MatchRow({ m, onAdd }: { m: FoodMatch; onAdd: (item: LoggedItem) => voi
   );
 }
 
-export default function SearchPanel({ onAdd }: { onAdd: (item: LoggedItem) => void }) {
+export default function SearchPanel({ onAdd, addedKeys }: { onAdd: (item: LoggedItem) => void; addedKeys?: Set<string> }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<FoodMatch[]>([]);
-  const [recent, setRecent] = useState<LoggedItem[]>([]);
+  const [library, setLibrary] = useState<SavedFood[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    getStore().recentItems(15).then(setRecent).catch(() => {});
+    getStore().foodLibrary().then(setLibrary, () => {});
   }, []);
 
   useEffect(() => {
@@ -118,6 +120,7 @@ export default function SearchPanel({ onAdd }: { onAdd: (item: LoggedItem) => vo
 
   const active = q.trim().length >= 2;
   const shown = active ? results : [];
+  const mine = active ? searchLibrary(library, q, 8) : library.slice(0, 15);
 
   return (
     <div className="space-y-3">
@@ -130,31 +133,23 @@ export default function SearchPanel({ onAdd }: { onAdd: (item: LoggedItem) => vo
         className="w-full rounded-2xl border border-line bg-card px-4 py-3"
       />
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {active && loading && <p className="text-sm text-muted">Searching…</p>}
 
-      {q.trim().length < 2 && recent.length > 0 && (
+      {mine.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-medium text-muted">Recent: tap to add again</h3>
-          <div className="flex flex-wrap gap-2">
-            {recent.map((r) => (
-              <button
-                key={r.id}
-                onClick={() => onAdd({ ...r, id: crypto.randomUUID() })}
-                className="rounded-full bg-card px-3 py-1.5 text-sm ring-1 ring-line"
-              >
-                {r.name} <span className="text-muted">· {Math.round(r.macros.calories)}</span>
-              </button>
-            ))}
-          </div>
+          <h3 className="mb-2 text-sm font-medium text-muted">
+            {active ? "Your foods (instant)" : "Your foods: tap to add again"}
+          </h3>
+          <FoodChips foods={mine} onAdd={onAdd} added={addedKeys} />
         </div>
       )}
 
+      {active && (shown.length > 0 || loading) && <h3 className="pt-1 text-sm font-medium text-muted">Food databases{loading ? " · searching…" : ""}</h3>}
       <div className="space-y-2">
         {shown.map((m) => (
           <MatchRow key={m.id} m={m} onAdd={onAdd} />
         ))}
       </div>
-      {!loading && active && results.length === 0 && !error && (
+      {!loading && active && results.length === 0 && mine.length === 0 && !error && (
         <p className="text-sm text-muted">No matches. Try the Scan tab and just describe it in words.</p>
       )}
     </div>

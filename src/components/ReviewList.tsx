@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { type LoggedItem, type Macros, roundMacros, scaleMacros, totalOf } from "@/lib/types";
 
 /** An item being reviewed before saving. `base` is the estimate at factor 1. */
@@ -29,10 +30,10 @@ const FACTORS = [
   { value: 2, label: "2×" },
 ];
 
-const CONFIDENCE_STYLE = {
-  high: "bg-green-50 text-green-700",
-  medium: "bg-amber-50 text-amber-700",
-  low: "bg-red-50 text-red-700",
+const CONFIDENCE_DOT = {
+  high: "bg-green-500",
+  medium: "bg-amber-400",
+  low: "bg-red-500",
 } as const;
 
 const SOURCE_LABEL: Record<LoggedItem["source"], string> = {
@@ -51,6 +52,14 @@ export default function ReviewList({
   items: ReviewItem[];
   onChange: (items: ReviewItem[]) => void;
 }) {
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggle = (id: string) =>
+    setOpen((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const total = totalOf(items.map((r) => ({ macros: scaleMacros(r.base, r.factor) })));
 
   function update(i: number, patch: Partial<ReviewItem>) {
@@ -67,6 +76,12 @@ export default function ReviewList({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-medium">
+                  {r.item.confidence && (
+                    <span
+                      className={`mr-1.5 inline-block h-2 w-2 rounded-full align-middle ${CONFIDENCE_DOT[r.item.confidence]}`}
+                      title={`${r.item.confidence} confidence`}
+                    />
+                  )}
                   {r.item.name}
                   {r.item.brand && <span className="font-normal text-muted"> · {r.item.brand}</span>}
                 </p>
@@ -76,13 +91,22 @@ export default function ReviewList({
                   {grams ? ` · ${grams} g` : ""}
                 </p>
               </div>
-              <button
-                onClick={() => onChange(items.filter((_, j) => j !== i))}
-                className="shrink-0 px-1 text-sm text-muted"
-                aria-label={`Remove ${r.item.name}`}
-              >
-                ✕
-              </button>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  onClick={() => toggle(r.item.id)}
+                  className={`h-7 w-7 rounded-full text-sm ${open.has(r.item.id) ? "bg-ink text-white" : "text-muted"}`}
+                  aria-label="Details"
+                >
+                  ⓘ
+                </button>
+                <button
+                  onClick={() => onChange(items.filter((_, j) => j !== i))}
+                  className="h-7 w-7 text-sm text-muted"
+                  aria-label={`Remove ${r.item.name}`}
+                >
+                  ✕
+                </button>
+              </div>
             </div>
             <p className="mt-2 text-sm tabular-nums">
               <span className="font-semibold">{Math.round(m.calories)} kcal</span>
@@ -101,21 +125,22 @@ export default function ReviewList({
                 </button>
               ))}
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-              {r.item.confidence && (
-                <span className={`rounded-full px-2 py-0.5 ${CONFIDENCE_STYLE[r.item.confidence]}`}>
-                  {r.item.confidence} confidence
-                </span>
-              )}
-              {r.item.sourceUrl ? (
-                <a href={r.item.sourceUrl} target="_blank" rel="noreferrer" className="text-muted underline">
-                  {SOURCE_LABEL[r.item.source]}
-                </a>
-              ) : (
-                <span className="text-muted">{SOURCE_LABEL[r.item.source]}</span>
-              )}
-              {r.item.note && <span className="text-muted">· {r.item.note}</span>}
-            </div>
+            {open.has(r.item.id) && (
+              <div className="mt-3 space-y-1 border-t border-line pt-2 text-xs text-muted">
+                {r.item.confidence && <p>{r.item.confidence[0].toUpperCase() + r.item.confidence.slice(1)} confidence</p>}
+                <p>
+                  Source:{" "}
+                  {r.item.sourceUrl ? (
+                    <a href={r.item.sourceUrl} target="_blank" rel="noreferrer" className="underline">
+                      {SOURCE_LABEL[r.item.source]}
+                    </a>
+                  ) : (
+                    SOURCE_LABEL[r.item.source]
+                  )}
+                </p>
+                {r.item.note && <p>{r.item.note}</p>}
+              </div>
+            )}
           </div>
         );
       })}
