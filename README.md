@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Fuel
 
-## Getting Started
+A photo-first calorie and macro tracker that installs on a phone (Android or iPhone) and runs on desktop.
 
-First, run the development server:
+- **Scan:** snap a nutrition label, a tub, or the cafeteria's ingredient list, plus a photo of your plate. Claude reads the labels, looks up the macros (USDA, Open Food Facts, or the web), estimates the portion of each item from the plate photo, and checks a portion you state ("about half a cup").
+- **Describe:** type what you ate ("2 eggs and wheat toast") and get the same itemized estimate.
+- **Search:** look up a food directly and log it by servings or grams. Recent items are one tap away.
+- **Goals:** daily calories, protein, carbs, fat and fiber, with a ring and bars showing how the day is going.
+
+Every estimate shows its source and confidence, and you can adjust any portion before saving.
+
+## Run it locally
 
 ```bash
+npm install
+cp .env.example .env.local   # add ANTHROPIC_API_KEY
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. Without Supabase settings, your log stays in this browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy (Vercel)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Import this repo at vercel.com/new.
+2. Add the environment variables from `.env.example` (at least `ANTHROPIC_API_KEY`).
+3. Deploy, open the site on your phone, and use **Add to Home screen** (Chrome on Android, Share menu in Safari on iPhone).
 
-## Learn More
+## Accounts and sync (Supabase, optional)
 
-To learn more about Next.js, take a look at the following resources:
+1. Create a free project at supabase.com.
+2. In the SQL editor, run `supabase/schema.sql`.
+3. In Authentication > Email Templates > Magic Link, include `{{ .Token }}` so the email carries a 6-digit code (the installed app signs in with a code, not a link).
+4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` and redeploy.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The `shares` table lets one person give another read access to their log, which the partner view will use.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Tech
 
-## Deploy on Vercel
+Next.js (App Router) + TypeScript + Tailwind, Claude (`claude-opus-5-5`) with vision, a food-database tool and web search for meal analysis, USDA FoodData Central and Open Food Facts for nutrition data, Supabase for auth and storage.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm test        # unit tests
+npm run lint
+npm run build
+```
