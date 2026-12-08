@@ -6,6 +6,7 @@ import { useState } from "react";
 import ReviewList, { applyFactor, type ReviewItem, toReviewItem } from "@/components/ReviewList";
 import ScanPanel from "@/components/ScanPanel";
 import SearchPanel from "@/components/SearchPanel";
+import { foodKey } from "@/lib/library";
 import { getStore, guessMeal, todayISO } from "@/lib/store";
 import { type LoggedItem, type MealAnalysis, type MealSlot, MEAL_SLOTS } from "@/lib/types";
 
@@ -25,6 +26,8 @@ export default function AddPage() {
   const [feedback, setFeedback] = useState<{ portionCheck?: string; notes?: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  const addedKeys = new Set(items.map((r) => foodKey(r.item)));
 
   function onAnalysis(a: MealAnalysis) {
     setItems((cur) => [...cur, ...a.items.map(toReviewItem)]);
@@ -85,7 +88,11 @@ export default function AddPage() {
       </div>
 
       <div className="mt-4">
-        {mode === "scan" ? <ScanPanel onResult={onAnalysis} /> : <SearchPanel onAdd={onAdd} />}
+        {mode === "scan" ? (
+          <ScanPanel onResult={onAnalysis} onAdd={onAdd} addedKeys={addedKeys} />
+        ) : (
+          <SearchPanel onAdd={onAdd} addedKeys={addedKeys} />
+        )}
       </div>
 
       {items.length > 0 && (
@@ -93,12 +100,12 @@ export default function AddPage() {
           <h2 className="text-lg font-semibold">Review</h2>
           <p className="text-sm text-muted">Adjust any portion, then save.</p>
 
-          {feedback && (
-            <div className="mt-3 space-y-1 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
-              {feedback.portionCheck && <p><span className="font-semibold">Portion check:</span> {feedback.portionCheck}</p>}
-              {feedback.notes && <p>{feedback.notes}</p>}
-            </div>
+          {feedback?.portionCheck && (
+            <p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <span className="font-semibold">Portion check:</span> {feedback.portionCheck}
+            </p>
           )}
+          {feedback?.notes && <p className="mt-2 px-1 text-xs text-muted">{feedback.notes}</p>}
 
           <input
             value={title}

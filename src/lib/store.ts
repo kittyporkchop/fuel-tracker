@@ -1,6 +1,7 @@
 "use client";
 
 import { getSupabase } from "./supabase";
+import { buildLibrary, type SavedFood } from "./library";
 import { DEFAULT_GOALS, type Goals, type LogEntry, type LoggedItem } from "./types";
 
 /** Where the log lives. On-device (localStorage) when cloud sync isn't set up, Supabase otherwise. */
@@ -10,8 +11,8 @@ export interface Store {
   listEntries(date: string): Promise<LogEntry[]>;
   saveEntry(entry: LogEntry): Promise<void>;
   deleteEntry(id: string): Promise<void>;
-  /** Distinct recently logged items, newest first, for one-tap re-logging. */
-  recentItems(limit?: number): Promise<LoggedItem[]>;
+  /** Every distinct food you've logged, newest first, for instant re-logging without a lookup. */
+  foodLibrary(): Promise<SavedFood[]>;
 }
 
 // ---------- On-device ----------
@@ -29,22 +30,6 @@ function readEntries(): LogEntry[] {
 
 function writeEntries(entries: LogEntry[]) {
   localStorage.setItem(ENTRIES_KEY, JSON.stringify(entries));
-}
-
-function dedupeRecent(entries: LogEntry[], limit: number): LoggedItem[] {
-  const seen = new Set<string>();
-  const out: LoggedItem[] = [];
-  const sorted = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  for (const e of sorted) {
-    for (const item of e.items) {
-      const key = `${item.name.toLowerCase()}|${(item.brand ?? "").toLowerCase()}|${item.portion.toLowerCase()}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push(item);
-      if (out.length >= limit) return out;
-    }
-  }
-  return out;
 }
 
 export const localStore: Store = {
@@ -72,8 +57,8 @@ export const localStore: Store = {
   async deleteEntry(id) {
     writeEntries(readEntries().filter((e) => e.id !== id));
   },
-  async recentItems(limit = 20) {
-    return dedupeRecent(readEntries(), limit);
+  async foodLibrary() {
+    return buildLibrary(readEntries());
   },
 };
 
@@ -155,16 +140,16 @@ export const cloudStore: Store = {
     const { error } = await supabase.from("entries").delete().eq("id", id);
     if (error) throw error;
   },
-  async recentItems(limit = 20) {
+  async foodLibrary() {
     const { supabase, userId } = await requireUser();
     const { data, error } = await supabase
       .from("entries")
       .select("*")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
-      .limit(60);
+      .limit(500);
     if (error) throw error;
-    return dedupeRecent((data as EntryRow[]).map(rowToEntry), limit);
+    return buildLibrary((data as EntryRow[]).map(rowToEntry));
   },
 };
 

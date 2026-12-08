@@ -40,7 +40,11 @@ How to work:
 6. Compute calories, protein, carbs, fat and fiber for the portion eaten (not per 100 g, not per serving unless that is what was eaten).
 7. Finish by calling submit_meal exactly once with every item. Do not write a separate answer.
 
-Confidence: "high" when nutrition comes from a label or exact product match and the portion is clear; "medium" for a good database match with a visual portion estimate; "low" when the food or portion is uncertain. Keep notes short and useful, such as which assumption matters most.`;
+Confidence: "high" when nutrition comes from a label or exact product match and the portion is clear; "medium" for a good database match with a visual portion estimate; "low" when the food or portion is uncertain.
+
+Keep the person's screen uncluttered. An item note is empty unless one assumption really changes the numbers, and then it is at most 8 words ("assumed cooked in 1 tsp oil"). The meal-level notes field is usually empty. portion_check is one short sentence.
+
+Be quick. For common plain foods (egg, banana, rice, chicken breast) one food_db_search is enough; for a single packaged product, one search for that product. Don't search for things the label photo already answers.`;
 
 const FOOD_DB_TOOL: Anthropic.Beta.BetaTool = {
   name: "food_db_search",
@@ -177,6 +181,8 @@ export class AnalysisError extends Error {}
 
 export async function analyzeMeal(input: AnalyzeInput): Promise<MealAnalysis> {
   const client = new Anthropic();
+  // Text-only requests ("2 eggs and toast") need little reasoning; photos need more.
+  const effort = input.images.length === 0 ? "low" : "medium";
 
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
   input.images.forEach((img, i) => {
@@ -201,7 +207,7 @@ export async function analyzeMeal(input: AnalyzeInput): Promise<MealAnalysis> {
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      output_config: { effort: "medium" },
+      output_config: { effort },
       system: SYSTEM_PROMPT,
       tools: [
         FOOD_DB_TOOL,

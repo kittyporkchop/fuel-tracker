@@ -1,16 +1,43 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import FoodChips from "@/components/FoodChips";
 import { analyzeMeal, type PhotoInput, prepareImage } from "@/lib/client";
-import type { MealAnalysis } from "@/lib/types";
+import { itemFromSaved, matchMealNote, type SavedFood } from "@/lib/library";
+import { getStore } from "@/lib/store";
+import type { LoggedItem, MealAnalysis } from "@/lib/types";
 
-export default function ScanPanel({ onResult }: { onResult: (a: MealAnalysis) => void }) {
+export default function ScanPanel({
+  onResult,
+  onAdd,
+  addedKeys,
+}: {
+  onResult: (a: MealAnalysis) => void;
+  onAdd: (item: LoggedItem) => void;
+  addedKeys?: Set<string>;
+}) {
   const [photos, setPhotos] = useState<PhotoInput[]>([]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const labelInput = useRef<HTMLInputElement>(null);
   const plateInput = useRef<HTMLInputElement>(null);
+  const [library, setLibrary] = useState<SavedFood[]>([]);
+
+  useEffect(() => {
+    getStore().foodLibrary().then(setLibrary, () => {});
+  }, []);
+
+  // Foods from the note that you've logged before: these can be added instantly, no AI call.
+  const { matches, unmatched } = photos.length === 0 ? matchMealNote(library, note) : { matches: [], unmatched: [] };
+  const allKnown = matches.length > 0 && unmatched.length === 0;
+
+  function addAllKnown() {
+    for (const m of matches) {
+      if (!addedKeys?.has(m.food.key)) onAdd(itemFromSaved(m.food, m.qty));
+    }
+    setNote("");
+  }
 
   async function addFiles(files: FileList | null, kind: "label" | "plate") {
     if (!files) return;
@@ -97,13 +124,41 @@ export default function ScanPanel({ onResult }: { onResult: (a: MealAnalysis) =>
         />
       </div>
 
-      <button
-        disabled={!canAnalyze || busy}
-        onClick={analyze}
-        className="w-full rounded-2xl bg-accent py-4 font-semibold text-white disabled:opacity-50"
-      >
-        {busy ? "Looking it up… (up to a minute)" : photos.length ? "Estimate my meal" : "Estimate from my note"}
-      </button>
+      {matches.length > 0 && (
+        <div className="rounded-2xl bg-card p-4 ring-1 ring-line">
+          <p className="mb-2 text-sm font-medium">
+            {allKnown ? "You've had all of this before: add instantly" : "Already in your foods: tap to add instantly"}
+          </p>
+          <FoodChips
+            foods={matches.map((m) => m.food)}
+            qty={Object.fromEntries(matches.map((m) => [m.food.key, m.qty]))}
+            onAdd={onAdd}
+            added={addedKeys}
+          />
+          {!allKnown && unmatched.length > 0 && (
+            <p className="mt-2 text-xs text-muted">Not found yet: {unmatched.join(", ")}</p>
+          )}
+        </div>
+      )}
+
+      {allKnown && !busy ? (
+        <div className="space-y-2">
+          <button onClick={addAllKnown} className="w-full rounded-2xl bg-accent py-4 font-semibold text-white">
+            Add {matches.length === 1 ? "it" : `all ${matches.length}`} instantly
+          </button>
+          <button onClick={analyze} className="w-full py-2 text-sm text-muted">
+            Look it up fresh with AI instead
+          </button>
+        </div>
+      ) : (
+        <button
+          disabled={!canAnalyze || busy}
+          onClick={analyze}
+          className="w-full rounded-2xl bg-accent py-4 font-semibold text-white disabled:opacity-50"
+        >
+          {busy ? "Looking it up…" : photos.length ? "Estimate my meal" : "Estimate from my note"}
+        </button>
+      )}
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     </div>
   );

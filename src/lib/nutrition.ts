@@ -3,6 +3,9 @@ import { type FoodMatch, type Macros, roundMacros, scaleMacros } from "./types";
 
 const USER_AGENT = "FuelTracker/0.1 (personal nutrition app)";
 
+// Nutrition data barely changes, so identical lookups are served from the server's cache for a week.
+const CACHE = { next: { revalidate: 60 * 60 * 24 * 7 } } as const;
+
 function num(v: unknown): number | undefined {
   const n = typeof v === "string" ? parseFloat(v) : typeof v === "number" ? v : NaN;
   return Number.isFinite(n) ? n : undefined;
@@ -51,7 +54,7 @@ export function normalizeOffProduct(p: OffProduct): FoodMatch | null {
 
 export async function searchOpenFoodFacts(query: string, limit = 8): Promise<FoodMatch[]> {
   const url = new URL("https://world.openfoodfacts.org/cgi/search.pl");
-  url.searchParams.set("search_terms", query);
+  url.searchParams.set("search_terms", query.toLowerCase().trim());
   url.searchParams.set("search_simple", "1");
   url.searchParams.set("action", "process");
   url.searchParams.set("json", "1");
@@ -63,6 +66,7 @@ export async function searchOpenFoodFacts(query: string, limit = 8): Promise<Foo
   const res = await fetch(url, {
     headers: { "User-Agent": USER_AGENT },
     signal: AbortSignal.timeout(8000),
+    ...CACHE,
   });
   if (!res.ok) throw new Error(`Open Food Facts ${res.status}`);
   const data = (await res.json()) as { products?: OffProduct[] };
@@ -75,7 +79,7 @@ export async function searchOpenFoodFacts(query: string, limit = 8): Promise<Foo
 export async function lookupBarcode(code: string): Promise<FoodMatch | null> {
   const res = await fetch(
     `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`,
-    { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(8000) },
+    { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(8000), ...CACHE },
   );
   if (!res.ok) return null;
   const data = (await res.json()) as { status?: number; product?: OffProduct };
@@ -161,10 +165,10 @@ export async function searchUsda(query: string, limit = 8): Promise<FoodMatch[]>
   const key = process.env.USDA_API_KEY || "DEMO_KEY";
   const url = new URL("https://api.nal.usda.gov/fdc/v1/foods/search");
   url.searchParams.set("api_key", key);
-  url.searchParams.set("query", query);
+  url.searchParams.set("query", query.toLowerCase().trim());
   url.searchParams.set("pageSize", String(limit));
   url.searchParams.set("dataType", "Foundation,SR Legacy,Survey (FNDDS),Branded");
-  const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  const res = await fetch(url, { signal: AbortSignal.timeout(8000), ...CACHE });
   if (!res.ok) throw new Error(`USDA ${res.status}`);
   const data = (await res.json()) as { foods?: UsdaFood[] };
   return (data.foods ?? [])
