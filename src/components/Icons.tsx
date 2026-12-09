@@ -123,3 +123,62 @@ export const BoltIcon = (p: P) => (
     <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
   </Svg>
 );
+export const HomeIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M3.5 10.5 12 4l8.5 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6h-5v6H5A1.5 1.5 0 0 1 3.5 19z" />
+  </Svg>
+);
+export const DumbbellIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11" />
+  </Svg>
+);
+export const ChatIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M20.5 11.5a7.5 7.5 0 0 1-11.2 6.5L4 19.5l1.5-4.6A7.5 7.5 0 1 1 20.5 11.5z" />
+  </Svg>
+);
+export const HeartIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z" />
+  </Svg>
+);
+export const ArrowUpIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </Svg>
+);
+export const ImageIcon = (p: P) => (
+  <Svg {...p}>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="m20.5 16-4.5-4.5L6 19.5" />
+  </Svg>
+);
+export const FlameIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 21a6.5 6.5 0 0 0 6.5-6.5c0-4-3.5-6.5-4.5-10-2 1.5-3 3.5-3 5.5-1-.5-1.8-1.5-2-2.5-1.5 1.5-3.5 4-3.5 7A6.5 6.5 0 0 0 12 21z" />
+  </Svg>
+);
+export const ClockIcon = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </Svg>
+);
+export const TrashIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M4.5 7h15M10 7V5h4v2M6.5 7l1 12.5h9l1-12.5" />
+  </Svg>
+);
+export const UserIcon = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="8.5" r="3.8" />
+    <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+  </Svg>
+);
+export const MinusIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M6 12h12" />
+  </Svg>
+);

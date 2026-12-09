@@ -83,3 +83,16 @@ export async function prepareImage(file: File, kind: "label" | "plate"): Promise
   const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
   return { data: dataUrl.split(",")[1], mediaType: "image/jpeg", kind, preview: dataUrl };
 }
+
+export async function askCoach(input: {
+  history: { role: "user" | "coach"; text: string }[];
+  message: string;
+  images: { data: string; mediaType: "image/jpeg" }[];
+  context: import("./coach-types").CoachContext;
+}): Promise<{ reply: string; actions: import("./coach-types").CoachAction[] }> {
+  return call("/api/coach", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
