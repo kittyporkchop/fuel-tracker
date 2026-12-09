@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CameraIcon, ChevronLeft, SearchIcon } from "@/components/Icons";
 import ReviewList, { applyFactor, type ReviewItem, toReviewItem } from "@/components/ReviewList";
 import ScanPanel from "@/components/ScanPanel";
 import SearchPanel from "@/components/SearchPanel";
@@ -26,6 +27,7 @@ export default function AddPage() {
   const [feedback, setFeedback] = useState<{ portionCheck?: string; notes?: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const back = date === todayISO() ? "/" : `/?date=${date}`;
 
   const addedKeys = new Set(items.map((r) => foodKey(r.item)));
 
@@ -51,7 +53,7 @@ export default function AddPage() {
         items: items.map(applyFactor),
         createdAt: new Date().toISOString(),
       });
-      router.push(date === todayISO() ? "/" : `/?date=${date}`);
+      router.push(back);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't save.");
       setSaving(false);
@@ -59,35 +61,45 @@ export default function AddPage() {
   }
 
   return (
-    <main>
-      <header className="flex items-center justify-between">
-        <Link href={date === todayISO() ? "/" : `/?date=${date}`} className="rounded-full p-2 text-muted" aria-label="Back">
-          ← Back
+    <main className={items.length ? "pb-24" : ""}>
+      <header className="flex items-center justify-between pt-2">
+        <Link href={back} className="-ml-2 flex items-center gap-1 rounded-full py-2 pl-1 pr-3 text-muted" aria-label="Back">
+          <ChevronLeft /> Back
         </Link>
-        <select
-          value={meal}
-          onChange={(e) => setMeal(e.target.value as MealSlot)}
-          className="rounded-full bg-card px-3 py-1.5 text-sm font-medium capitalize ring-1 ring-line"
-        >
-          {MEAL_SLOTS.map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
+        <h1 className="text-lg font-semibold">Add food</h1>
+        <span className="w-16" />
       </header>
 
-      <div className="mt-4 grid grid-cols-2 rounded-2xl bg-ink/5 p-1">
-        {(["scan", "search"] as Mode[]).map((m) => (
+      <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1">
+        {MEAL_SLOTS.map((s) => (
           <button
-            key={m}
-            onClick={() => setMode(m)}
-            className={`rounded-xl py-2 text-sm font-semibold ${mode === m ? "bg-card shadow-sm" : "text-muted"}`}
+            key={s}
+            onClick={() => setMeal(s)}
+            className={`chip capitalize ${meal === s ? "chip-on font-semibold" : ""}`}
           >
-            {m === "scan" ? "📷 Scan or describe" : "🔍 Search"}
+            {s}
           </button>
         ))}
       </div>
 
-      <div className="mt-4">
+      <div className="mt-4 grid grid-cols-2 rounded-2xl border border-line bg-surface p-1">
+        {([
+          { m: "scan" as const, label: "Scan or type", Icon: CameraIcon },
+          { m: "search" as const, label: "Search", Icon: SearchIcon },
+        ]).map(({ m, label, Icon }) => (
+          <button
+            key={m}
+            onClick={() => setMode(m)}
+            className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition ${
+              mode === m ? "bg-surface-2 text-text shadow-sm" : "text-muted"
+            }`}
+          >
+            <Icon size={17} className={mode === m ? "text-pink" : ""} /> {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-5">
         {mode === "scan" ? (
           <ScanPanel onResult={onAnalysis} onAdd={onAdd} addedKeys={addedKeys} />
         ) : (
@@ -96,13 +108,16 @@ export default function AddPage() {
       </div>
 
       {items.length > 0 && (
-        <section className="mt-8">
-          <h2 className="text-lg font-semibold">Review</h2>
-          <p className="text-sm text-muted">Adjust any portion, then save.</p>
+        <section className="mt-9">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-xl font-semibold tracking-tight">Review</h2>
+            <p className="text-sm text-muted">Adjust, then save</p>
+          </div>
 
           {feedback?.portionCheck && (
-            <p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              <span className="font-semibold">Portion check:</span> {feedback.portionCheck}
+            <p className="mt-3 rounded-2xl border border-butter/25 bg-butter/[0.08] px-4 py-3 text-sm">
+              <span className="font-semibold text-butter">Portion check · </span>
+              {feedback.portionCheck}
             </p>
           )}
           {feedback?.notes && <p className="mt-2 px-1 text-xs text-muted">{feedback.notes}</p>}
@@ -110,21 +125,20 @@ export default function AddPage() {
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Meal name (optional)"
-            className="mt-3 w-full rounded-xl border border-line bg-card px-4 py-2.5"
+            placeholder="Name this meal (optional)"
+            className="field mt-3"
           />
           <div className="mt-3">
             <ReviewList items={items} onChange={setItems} />
           </div>
-          {error && <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-          <div className="fixed inset-x-0 bottom-0 z-10 mx-auto max-w-xl bg-gradient-to-t from-paper via-paper to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6">
-            <button
-              onClick={save}
-              disabled={saving}
-              className="w-full rounded-2xl bg-ink py-4 font-semibold text-white shadow-lg disabled:opacity-60"
-            >
-              {saving ? "Saving…" : `Save to ${meal}`}
-            </button>
+          {error && <p className="mt-3 rounded-2xl border border-pink/30 bg-pink/10 p-3 text-sm text-pink">{error}</p>}
+
+          <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+            <div className="rounded-[1.6rem] border border-line bg-surface/80 p-2 backdrop-blur-xl">
+              <button onClick={save} disabled={saving} className="btn-primary w-full py-3.5">
+                {saving ? "Saving…" : `Save to ${meal}`}
+              </button>
+            </div>
           </div>
         </section>
       )}

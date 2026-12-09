@@ -18,9 +18,22 @@ export async function authorize(req: Request): Promise<{ ok: true; userId?: stri
     if (error || !data.user) return { ok: false, status: 401, error: "Your session expired. Please sign in again." };
     return { ok: true, userId: data.user.id };
   }
-  const code = process.env.APP_ACCESS_CODE;
-  if (code && req.headers.get("x-access-code") !== code) {
-    return { ok: false, status: 401, error: "Access code required." };
+  const code = process.env.APP_ACCESS_CODE?.trim();
+  if (code && !codeMatches(req.headers.get("x-access-code"), code)) {
+    return { ok: false, status: 401, error: "ACCESS_CODE" };
   }
   return { ok: true };
+}
+
+/** Forgiving comparison: ignores spaces at either end and capital letters (phone keyboards add both). */
+export function codeMatches(given: string | null, expected: string): boolean {
+  if (!given) return false;
+  return decodeURIComponent(given).trim().toLowerCase() === expected.trim().toLowerCase();
+}
+
+/** What the Goals page shows when checking a code. */
+export function accessCodeStatus(given: string | null): "not-needed" | "ok" | "wrong" {
+  const code = process.env.APP_ACCESS_CODE?.trim();
+  if (!code || process.env.NEXT_PUBLIC_SUPABASE_URL) return "not-needed";
+  return codeMatches(given, code) ? "ok" : "wrong";
 }

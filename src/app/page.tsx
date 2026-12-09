@@ -2,17 +2,47 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import {
+  CameraIcon,
+  ChevronLeft,
+  ChevronRight,
+  CookieIcon,
+  MoonIcon,
+  PlusIcon,
+  SearchIcon,
+  SlidersIcon,
+  SunIcon,
+  SunriseIcon,
+  XIcon,
+} from "@/components/Icons";
 import ProgressSummary from "@/components/ProgressSummary";
 import { getStore, shiftDate, todayISO } from "@/lib/store";
-import { DEFAULT_GOALS, type Goals, type LogEntry, MEAL_SLOTS, totalOf } from "@/lib/types";
+import { DEFAULT_GOALS, type Goals, type LogEntry, type MealSlot, MEAL_SLOTS, totalOf } from "@/lib/types";
 
-function dateLabel(iso: string) {
+const MEAL_STYLE: Record<MealSlot, { icon: typeof SunIcon; color: string; label: string }> = {
+  breakfast: { icon: SunriseIcon, color: "var(--color-peach)", label: "Breakfast" },
+  lunch: { icon: SunIcon, color: "var(--color-butter)", label: "Lunch" },
+  dinner: { icon: MoonIcon, color: "var(--color-lavender)", label: "Dinner" },
+  snack: { icon: CookieIcon, color: "var(--color-mint)", label: "Snacks" },
+};
+
+function dateTitle(iso: string) {
   const today = todayISO();
   if (iso === today) return "Today";
   if (iso === shiftDate(today, -1)) return "Yesterday";
   if (iso === shiftDate(today, 1)) return "Tomorrow";
   const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "long" });
+}
+
+function dateSub(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
 export default function TodayPage() {
@@ -50,54 +80,99 @@ export default function TodayPage() {
   }
 
   const eaten = totalOf(entries.flatMap((e) => e.items));
+  const isToday = date === todayISO();
 
   return (
     <main>
-      <header className="flex items-center justify-between">
-        <button onClick={() => setDate(shiftDate(date, -1))} className="rounded-full p-2 text-xl text-muted" aria-label="Previous day">‹</button>
-        <h1 className="text-lg font-semibold">{dateLabel(date)}</h1>
-        <div className="flex items-center">
-          <button onClick={() => setDate(shiftDate(date, 1))} className="rounded-full p-2 text-xl text-muted" aria-label="Next day">›</button>
-          <Link href="/goals" className="ml-1 rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-line">Goals</Link>
+      <header className="flex items-start justify-between pt-2">
+        <div>
+          <p className="text-sm text-muted">{isToday ? greeting() : dateSub(date)}</p>
+          <div className="mt-0.5 flex items-center gap-1">
+            <button
+              onClick={() => setDate(shiftDate(date, -1))}
+              className="-ml-2 grid h-9 w-9 place-items-center rounded-full text-muted active:bg-surface-2"
+              aria-label="Previous day"
+            >
+              <ChevronLeft />
+            </button>
+            <h1 className="text-[1.75rem] font-semibold tracking-tight">{dateTitle(date)}</h1>
+            <button
+              onClick={() => setDate(shiftDate(date, 1))}
+              className="grid h-9 w-9 place-items-center rounded-full text-muted active:bg-surface-2"
+              aria-label="Next day"
+            >
+              <ChevronRight />
+            </button>
+          </div>
         </div>
+        <Link
+          href="/goals"
+          className="mt-1 grid h-11 w-11 place-items-center rounded-2xl border border-line bg-surface text-pink"
+          aria-label="Goals and settings"
+        >
+          <SlidersIcon />
+        </Link>
       </header>
 
-      <div className="mt-4">
+      <div className="mt-5 rise">
         <ProgressSummary eaten={eaten} goals={goals} />
       </div>
 
-      {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <p className="mt-4 rounded-2xl border border-pink/30 bg-pink/10 p-3 text-sm text-pink">{error}</p>}
 
-      <div className="mt-6 space-y-5">
+      <div className="mt-7 space-y-6">
         {MEAL_SLOTS.map((slot) => {
+          const style = MEAL_STYLE[slot];
+          const Icon = style.icon;
           const meals = entries.filter((e) => e.meal === slot);
           const kcal = Math.round(totalOf(meals.flatMap((m) => m.items)).calories);
           return (
             <section key={slot}>
-              <div className="flex items-baseline justify-between">
-                <h2 className="font-semibold capitalize">{slot}</h2>
-                <span className="text-sm text-muted tabular-nums">{kcal > 0 ? `${kcal} kcal` : ""}</span>
+              <div className="mb-2.5 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="grid h-8 w-8 place-items-center rounded-xl"
+                    style={{ background: `color-mix(in srgb, ${style.color} 16%, transparent)`, color: style.color }}
+                  >
+                    <Icon size={17} />
+                  </span>
+                  <h2 className="font-semibold">{style.label}</h2>
+                </div>
+                <span className="text-sm tabular-nums text-muted">{kcal > 0 ? `${kcal} kcal` : ""}</span>
               </div>
-              <div className="mt-2 space-y-2">
+
+              <div className="space-y-2">
                 {meals.map((m) => {
                   const t = totalOf(m.items);
                   return (
-                    <div key={m.id} className="rounded-2xl bg-card p-4 ring-1 ring-line">
+                    <div key={m.id} className="card p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="font-medium">{m.title || m.items.map((i) => i.name).join(", ")}</p>
-                          <p className="mt-0.5 text-xs text-muted tabular-nums">
-                            {Math.round(t.calories)} kcal · P {Math.round(t.protein)} · C {Math.round(t.carbs)} · F {Math.round(t.fat)} · Fiber {Math.round(t.fiber)}
+                          <p className="font-medium leading-snug">{m.title || m.items.map((i) => i.name).join(", ")}</p>
+                          <p className="mt-1 text-xs tabular-nums text-muted">
+                            <span className="font-semibold text-text">{Math.round(t.calories)} kcal</span>
+                            <span className="text-protein"> · P {Math.round(t.protein)}</span>
+                            <span className="text-carbs"> · C {Math.round(t.carbs)}</span>
+                            <span className="text-fat"> · F {Math.round(t.fat)}</span>
+                            <span className="text-fiber"> · Fb {Math.round(t.fiber)}</span>
                           </p>
                         </div>
-                        <button onClick={() => remove(m.id)} className="shrink-0 px-1 text-sm text-muted" aria-label="Remove meal">✕</button>
+                        <button
+                          onClick={() => remove(m.id)}
+                          className="-mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-faint active:bg-surface-2"
+                          aria-label="Remove meal"
+                        >
+                          <XIcon size={16} />
+                        </button>
                       </div>
                       {m.items.length > 1 && (
-                        <ul className="mt-2 space-y-0.5 text-sm text-muted">
+                        <ul className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">
                           {m.items.map((i) => (
-                            <li key={i.id} className="flex justify-between gap-2">
-                              <span className="truncate">{i.name} <span className="text-xs">({i.portion})</span></span>
-                              <span className="shrink-0 tabular-nums">{Math.round(i.macros.calories)}</span>
+                            <li key={i.id} className="flex justify-between gap-3">
+                              <span className="truncate text-muted">
+                                <span className="text-text/90">{i.name}</span> · {i.portion}
+                              </span>
+                              <span className="shrink-0 tabular-nums text-muted">{Math.round(i.macros.calories)}</span>
                             </li>
                           ))}
                         </ul>
@@ -107,9 +182,9 @@ export default function TodayPage() {
                 })}
                 <Link
                   href={`/add?meal=${slot}&date=${date}`}
-                  className="block rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-muted"
+                  className="flex items-center gap-2 rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-muted active:bg-surface"
                 >
-                  + Add {slot}
+                  <PlusIcon size={16} /> Add {slot === "snack" ? "a snack" : slot}
                 </Link>
               </div>
             </section>
@@ -117,14 +192,16 @@ export default function TodayPage() {
         })}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-xl gap-3 bg-gradient-to-t from-paper via-paper to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6">
-        <Link href={`/add?date=${date}&mode=scan`} className="flex-1 rounded-2xl bg-accent py-4 text-center font-semibold text-white shadow-lg">
-          📷 Scan food
-        </Link>
-        <Link href={`/add?date=${date}&mode=search`} className="flex-1 rounded-2xl bg-ink py-4 text-center font-semibold text-white shadow-lg">
-          🔍 Search
-        </Link>
-      </div>
+      <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+        <div className="flex gap-2 rounded-[1.6rem] border border-line bg-surface/80 p-2 backdrop-blur-xl">
+          <Link href={`/add?date=${date}&mode=scan`} className="btn-primary flex-[1.4] py-3.5">
+            <CameraIcon /> Scan food
+          </Link>
+          <Link href={`/add?date=${date}&mode=search`} className="btn-secondary flex-1 py-3.5">
+            <SearchIcon /> Search
+          </Link>
+        </div>
+      </nav>
     </main>
   );
 }

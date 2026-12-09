@@ -9,8 +9,18 @@ export function getAccessCode() {
   return typeof window === "undefined" ? "" : localStorage.getItem(ACCESS_CODE_KEY) ?? "";
 }
 export function setAccessCode(code: string) {
-  localStorage.setItem(ACCESS_CODE_KEY, code);
+  localStorage.setItem(ACCESS_CODE_KEY, code.trim());
 }
+
+/** Ask the server whether a code is right, before saving it. */
+export async function checkAccessCode(code: string): Promise<"not-needed" | "ok" | "wrong"> {
+  const res = await fetch("/api/access", { headers: { "x-access-code": encodeURIComponent(code.trim()) } });
+  const body = (await res.json().catch(() => ({}))) as { status?: "not-needed" | "ok" | "wrong" };
+  return body.status ?? "wrong";
+}
+
+/** The error message the API uses when the access code is missing or wrong. */
+export const NEEDS_ACCESS_CODE = "ACCESS_CODE";
 
 async function authHeaders(): Promise<Record<string, string>> {
   const supabase = getSupabase();
@@ -19,7 +29,8 @@ async function authHeaders(): Promise<Record<string, string>> {
     return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
   }
   const code = getAccessCode();
-  return code ? { "x-access-code": code } : {};
+  // Encoded so codes with emoji or accents survive being sent as a header.
+  return code ? { "x-access-code": encodeURIComponent(code) } : {};
 }
 
 export class ApiError extends Error {
