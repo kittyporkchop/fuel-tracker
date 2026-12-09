@@ -1,3 +1,4 @@
+import { type Amount, amountFactor, describeAmount, parseAmount, parsePortion } from "./quantity";
 import { type LogEntry, type LoggedItem, roundMacros, scaleMacros } from "./types";
 
 /** A food you've logged before, ready to re-add instantly without a lookup or AI call. */
@@ -75,42 +76,52 @@ export function searchLibrary(library: SavedFood[], query: string, limit = 6): S
     .map((s) => s.f);
 }
 
-const WORD_NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 };
-
-/** A saved food as a new log item, multiplied by a count ("2 eggs" -> twice the saved egg). */
-export function itemFromSaved(food: SavedFood, qty = 1): LoggedItem {
+/** A saved food as a new log item for an amount ("2 eggs", "150 g"). Unknown conversions keep the saved portion. */
+export function itemFromSaved(food: SavedFood, amount?: Pick<Amount, "qty" | "unit" | "explicit">): LoggedItem {
   const base = { ...food.item, id: crypto.randomUUID() };
-  if (qty === 1) return base;
+  if (!amount?.explicit) return base;
+  const factor = amountFactor(amount, food.item);
+  if (factor === null || Math.abs(factor - 1) < 0.001) {
+    return factor === null ? base : { ...base, portion: describeAmount(amount, food.item.portion) };
+  }
   return {
     ...base,
-    portion: `${qty} × ${food.item.portion}`,
-    grams: food.item.grams ? Math.round(food.item.grams * qty) : undefined,
-    macros: roundMacros(scaleMacros(food.item.macros, qty)),
+    portion: describeAmount(amount, food.item.portion),
+    grams: food.item.grams ? Math.round(food.item.grams * factor) : undefined,
+    macros: roundMacros(scaleMacros(food.item.macros, factor)),
   };
 }
 
+/** The saved food shown as one unit ("1 large" rather than "2 × 1 large"). */
+export function perUnit(food: SavedFood): LoggedItem {
+  const p = parsePortion(food.item.portion);
+  if (p.qty === 1 || (p.unit && p.unit.kind !== "count")) return food.item;
+  return itemFromSaved(food, { qty: 1, unit: p.unit, explicit: true });
+}
+
+export type NoteMatch = { part: string; food: SavedFood; amount: Amount };
+
 /**
- * Split a typed meal into parts ("2 eggs, toast and siggi's vanilla") and find a library
- * match for each part. Parts with no match are returned so the UI can offer an AI lookup.
+ * Split a typed meal into parts ("2 eggs, toast and 1/2 cup siggis vanilla"), read each
+ * part's amount, and find a saved food for the rest. Parts with no match, or whose amount
+ * can't be converted (cups of something saved by the piece), are returned as unmatched so
+ * the UI can offer a lookup.
  */
-export function matchMealNote(
-  library: SavedFood[],
-  note: string,
-): { matches: { part: string; food: SavedFood; qty: number }[]; unmatched: string[] } {
+export function matchMealNote(library: SavedFood[], note: string): { matches: NoteMatch[]; unmatched: string[] } {
   const parts = note
     .split(/,|\+|\band\b|\bwith\b|\n|;/i)
     .map((p) => p.trim())
     .filter((p) => normalize(p).length > 1);
-  const matches: { part: string; food: SavedFood; qty: number }[] = [];
+  const matches: NoteMatch[] = [];
   const unmatched: string[] = [];
   for (const part of parts) {
-    const [best] = searchLibrary(library, part, 1);
-    const lead = part.match(/^(\d+(?:\.\d+)?|a|an|one|two|three|four)\b/i)?.[1].toLowerCase();
-    const qty = lead ? (WORD_NUMBERS[lead] ?? parseFloat(lead)) : 1;
-    if (best && !matches.some((m) => m.food.key === best.key)) {
-      matches.push({ part, food: best, qty: qty > 0 && qty <= 12 ? qty : 1 });
+    const amount = parseAmount(part);
+    const [best] = amount.food ? searchLibrary(library, amount.food, 1) : [];
+    if (!best || amountFactor(amount, best.item) === null) {
+      unmatched.push(part);
+      continue;
     }
-    else if (!best) unmatched.push(part);
+    if (!matches.some((m) => m.food.key === best.key)) matches.push({ part, food: best, amount });
   }
   return { matches, unmatched };
 }

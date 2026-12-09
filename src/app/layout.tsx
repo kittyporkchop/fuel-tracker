@@ -9,11 +9,11 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "Fuel",
   description: "Snap your food, see your macros.",
-  appleWebApp: { capable: true, title: "Fuel", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Fuel", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#faf7f2",
+  themeColor: "#0f0d14",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

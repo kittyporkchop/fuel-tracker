@@ -34,7 +34,7 @@ describe("food library", () => {
 
   it("splits a typed meal and reads counts", () => {
     const { matches, unmatched } = matchMealNote(lib, "2 eggs, siggis vanilla and a croissant");
-    expect(matches.map((m) => [m.food.item.name, m.qty])).toEqual([
+    expect(matches.map((m) => [m.food.item.name, m.amount.qty])).toEqual([
       ["Egg, whole, cooked", 2],
       ["Vanilla skyr", 1],
     ]);
@@ -43,9 +43,9 @@ describe("food library", () => {
 
   it("scales a saved food by its count", () => {
     const egg = lib.find((f) => f.item.name.startsWith("Egg"))!;
-    const two = itemFromSaved(egg, 2);
+    const two = itemFromSaved(egg, { qty: 2, unit: null, explicit: true });
     expect(two.macros.calories).toBe(156);
-    expect(two.portion).toBe("2 × 1 large");
+    expect(two.portion).toBe("2 large");
     expect(two.grams).toBe(100);
     expect(two.id).not.toBe(egg.item.id);
   });

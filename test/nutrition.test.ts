@@ -84,7 +84,7 @@ describe("portion adjustment", () => {
     const out = applyFactor({ ...r, factor: 1.5 });
     expect(out.macros.calories).toBe(300);
     expect(out.grams).toBe(240);
-    expect(out.portion).toBe("1½ of about 1 cup");
+    expect(out.portion).toBe("1½ × about 1 cup");
     expect(applyFactor(r)).toBe(r.item);
   });
 });

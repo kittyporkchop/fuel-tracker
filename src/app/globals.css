@@ -1,34 +1,108 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-paper: #faf7f2;
-  --color-card: #ffffff;
-  --color-ink: #1f2421;
-  --color-muted: #6b716d;
-  --color-line: #ebe5dc;
-  --color-accent: #e8664a;
-  --color-accent-dark: #c9502f;
-  --color-cal: #e8664a;
-  --color-protein: #2a9d8f;
-  --color-carbs: #e9a23b;
-  --color-fat: #8e6bbf;
-  --color-fiber: #5a9e4b;
+  --color-bg: #0f0d14;
+  --color-surface: #18151f;
+  --color-surface-2: #221e2b;
+  --color-line: #2e2839;
+  --color-text: #f7f2fa;
+  --color-muted: #9f97ad;
+  --color-faint: #6c6479;
+
+  /* Pastels: pink leads, the rest accent */
+  --color-pink: #ff9ec7;
+  --color-pink-strong: #ff7fb5;
+  --color-pink-ink: #2b0f1e;
+  --color-lavender: #c8b5ff;
+  --color-mint: #9fe8c8;
+  --color-peach: #ffc4a3;
+  --color-sky: #9fd3ff;
+  --color-butter: #ffe49a;
+
+  --color-cal: #ff9ec7;
+  --color-protein: #9fe8c8;
+  --color-carbs: #ffc4a3;
+  --color-fat: #c8b5ff;
+  --color-fiber: #9fd3ff;
+
   --font-sans: var(--font-geist-sans);
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
+}
+
+html {
+  background: var(--color-bg);
 }
 
 body {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(255 158 199 / 0.13), transparent 60%),
+    radial-gradient(50rem 28rem at -10% 5%, rgb(200 181 255 / 0.10), transparent 60%),
+    var(--color-bg);
+  background-attachment: fixed;
+  color: var(--color-text);
   font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  font-feature-settings: "ss01", "cv11";
 }
 
 input,
 select,
 textarea {
-  font-size: 16px; /* stops iOS zooming into fields */
+  font-size: 16px; /* stops phones zooming into fields */
+}
+
+::placeholder {
+  color: var(--color-faint);
+}
+
+@layer components {
+  .card {
+    @apply rounded-3xl border border-line bg-surface;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 10px 30px -18px rgb(0 0 0 / 0.8);
+  }
+  .field {
+    @apply w-full rounded-2xl border border-line bg-surface-2 px-4 py-3 text-text outline-none transition;
+  }
+  .field:focus {
+    border-color: var(--color-pink);
+    box-shadow: 0 0 0 4px rgb(255 158 199 / 0.15);
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-4 font-semibold text-pink-ink transition active:scale-[0.98] disabled:opacity-40;
+    background: linear-gradient(135deg, #ffb4d4 0%, #ff8fbf 55%, #f7a6e0 100%);
+    box-shadow: 0 10px 30px -10px rgb(255 127 181 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.4);
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-line bg-surface-2 px-5 py-4 font-semibold text-text transition active:scale-[0.98] disabled:opacity-40;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-sm text-text transition active:scale-[0.97];
+  }
+  .chip-on {
+    @apply border-pink bg-pink text-pink-ink;
+  }
+  .label {
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-faint;
+  }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.rise {
+  animation: rise 0.35s ease both;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, transparent, rgb(255 158 199 / 0.18), transparent);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
 }

@@ -50,7 +50,7 @@ function SignIn() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6">
-      <h1 className="text-3xl font-bold tracking-tight">Fuel</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">Fuel<span className="text-pink">.</span></h1>
       <p className="mt-1 text-muted">Snap your food, see your macros.</p>
       {step === "email" ? (
         <form onSubmit={sendCode} className="mt-8 space-y-3">
@@ -62,9 +62,9 @@ function SignIn() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-xl border border-line bg-card px-4 py-3"
+            className="field"
           />
-          <button disabled={busy} className="w-full rounded-xl bg-accent py-3 font-semibold text-white disabled:opacity-60">
+          <button disabled={busy} className="btn-primary w-full">
             {busy ? "Sending…" : "Email me a sign-in code"}
           </button>
         </form>
@@ -78,9 +78,9 @@ function SignIn() {
             required
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            className="w-full rounded-xl border border-line bg-card px-4 py-3 text-center tracking-[0.4em]"
+            className="field text-center tracking-[0.4em]"
           />
-          <button disabled={busy} className="w-full rounded-xl bg-accent py-3 font-semibold text-white disabled:opacity-60">
+          <button disabled={busy} className="btn-primary w-full">
             {busy ? "Checking…" : "Sign in"}
           </button>
           <button type="button" onClick={() => setStep("email")} className="w-full py-2 text-sm text-muted">
@@ -88,7 +88,7 @@ function SignIn() {
           </button>
         </form>
       )}
-      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-3 text-sm text-pink">{error}</p>}
     </div>
   );
 }
