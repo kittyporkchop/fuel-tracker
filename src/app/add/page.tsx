@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { CameraIcon, ChevronLeft, SearchIcon } from "@/components/Icons";
 import ReviewList, { applyFactor, type ReviewItem, toReviewItem } from "@/components/ReviewList";
 import ScanPanel from "@/components/ScanPanel";
@@ -13,9 +13,20 @@ import { type LoggedItem, type MealAnalysis, type MealSlot, MEAL_SLOTS } from "@
 
 type Mode = "scan" | "search";
 
+/** Next keeps this page's state alive after you leave it, so key it to start fresh on each visit. */
 export default function AddPage() {
+  const { bfcacheId } = useRouter();
+  return (
+    <Suspense>
+      <AddFood key={bfcacheId} />
+    </Suspense>
+  );
+}
+
+function AddFood() {
   const router = useRouter();
-  const [params] = useState(() => new URLSearchParams(window.location.search));
+  // Not window.location: it still holds the previous page's URL during a navigation.
+  const params = useSearchParams();
   const [mode, setMode] = useState<Mode>(params.get("mode") === "search" ? "search" : "scan");
   const date = params.get("date") ?? todayISO();
   const [meal, setMeal] = useState<MealSlot>(() => {
@@ -53,6 +64,11 @@ export default function AddPage() {
         items: items.map(applyFactor),
         createdAt: new Date().toISOString(),
       });
+      // Going back in the browser restores this page, so don't leave the saved meal in it.
+      setItems([]);
+      setTitle("");
+      setFeedback(null);
+      setSaving(false);
       router.push(back);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't save.");
