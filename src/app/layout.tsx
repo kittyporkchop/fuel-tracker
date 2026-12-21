@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import AuthGate from "@/components/AuthGate";
 import ClientOnly from "@/components/ClientOnly";
+import TabBar from "@/components/TabBar";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="mx-auto w-full max-w-xl px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))]">
             {children}
           </div>
+          <TabBar />
         </AuthGate>
         </ClientOnly>
       </body>

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
-  CameraIcon,
   ChevronLeft,
   ChevronRight,
   CookieIcon,
@@ -105,13 +104,22 @@ export default function TodayPage() {
             </button>
           </div>
         </div>
+        <div className="mt-1 flex gap-2">
+        <Link
+          href={`/add?date=${date}&mode=search`}
+          className="grid h-11 w-11 place-items-center rounded-2xl border border-line bg-surface text-muted"
+          aria-label="Search foods"
+        >
+          <SearchIcon />
+        </Link>
         <Link
           href="/goals"
-          className="mt-1 grid h-11 w-11 place-items-center rounded-2xl border border-line bg-surface text-pink"
+          className="grid h-11 w-11 place-items-center rounded-2xl border border-line bg-surface text-pink"
           aria-label="Goals and settings"
         >
           <SlidersIcon />
         </Link>
+        </div>
       </header>
 
       <div className="mt-5 rise">
@@ -192,16 +200,6 @@ export default function TodayPage() {
         })}
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-        <div className="flex gap-2 rounded-[1.6rem] border border-line bg-surface/80 p-2 backdrop-blur-xl">
-          <Link href={`/add?date=${date}&mode=scan`} className="btn-primary flex-[1.4] py-3.5">
-            <CameraIcon /> Scan food
-          </Link>
-          <Link href={`/add?date=${date}&mode=search`} className="btn-secondary flex-1 py-3.5">
-            <SearchIcon /> Search
-          </Link>
-        </div>
-      </nav>
     </main>
   );
 }
